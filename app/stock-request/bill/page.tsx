@@ -98,7 +98,7 @@ function WorkPage() {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  // ชื่อผู้ลงรายการ: ถามครั้งเดียวตอนเข้าหน้าสาขา เก็บไว้ในแท็บนี้ (sessionStorage)
+  // ชื่อผู้ลงรายการ: ถามครั้งเดียวต่อเครื่องต่อสาขา แล้วจำไว้ในเครื่องนั้น (localStorage) เปลี่ยนได้จากหัวหน้า
   const nameKey = `sr-staff-${branch.id}`;
   const [staffName, setStaffName] = useState('');
   const [hydrated, setHydrated] = useState(false);
@@ -111,7 +111,7 @@ function WorkPage() {
     const timer = setTimeout(() => {
       let saved = '';
       try {
-        saved = window.sessionStorage.getItem(nameKey) ?? '';
+        saved = window.localStorage.getItem(nameKey) ?? '';
       } catch {
         // ใช้ไม่ได้ก็ให้กรอกชื่อใหม่
       }
@@ -127,7 +127,7 @@ function WorkPage() {
     if (!name) return;
     setStaffName(name);
     try {
-      window.sessionStorage.setItem(nameKey, name);
+      window.localStorage.setItem(nameKey, name);
     } catch {
       // ไม่กระทบการลงรายการ
     }
@@ -383,7 +383,7 @@ function WorkPage() {
           ดูทั้งหมด ({members.length}) ›
         </button>
       </div>
-      <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
+      <div className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
         {members.slice(0, SECTION_LIMIT).map((item) => (
           <article key={item.id} className="w-36 shrink-0 snap-start overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-pink-100/70 sm:w-40">
             <ProductImage src={item.image_url} name={item.name} className="aspect-square w-full" onZoom={setZoom} />

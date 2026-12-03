@@ -6,6 +6,7 @@ import BranchPicker from '@/components/requisition/BranchPicker';
 import { callApi, errorText } from '@/lib/requisition-api';
 
 const BRANCH_STORAGE_KEY = 'aemori-requisition-branch';
+const NAME_STORAGE_KEY = 'aemori-requisition-user';
 
 interface Item {
   id: string;
@@ -22,7 +23,7 @@ interface CartFormContentProps {
   branchName: string;
   onChangeBranch: () => void;
   requesterName: string;
-  setRequesterName: (val: string) => void;
+  onChangeName: () => void;
   formError: string | null;
   handlePreSubmitCheck: (e: React.FormEvent) => void;
   totalCartItems: number;
@@ -37,7 +38,7 @@ const CartFormContent = ({
   branchName,
   onChangeBranch,
   requesterName,
-  setRequesterName,
+  onChangeName,
   formError,
   handlePreSubmitCheck,
   totalCartItems,
@@ -54,7 +55,7 @@ const CartFormContent = ({
         <label className="block text-[10px] font-black text-pink-400 uppercase tracking-[0.15em] mb-1.5">
           สาขาที่ขอเบิก
         </label>
-        <div className="flex items-center justify-between gap-2 py-2.5 px-3.5 bg-pink-50/60 border border-pink-100 rounded-xl">
+        <div className="flex items-center justify-between gap-2 rounded-xl bg-pink-50/60 px-3.5 py-2.5 ring-1 ring-pink-100">
           <span className="text-sm font-bold text-slate-700 truncate">🏪 {branchName}</span>
           <button type="button" onClick={onChangeBranch} className="shrink-0 text-xs font-black text-pink-500 hover:text-pink-600 hover:underline">
             เปลี่ยน
@@ -62,18 +63,17 @@ const CartFormContent = ({
         </div>
       </div>
 
-      {/* ชื่อผู้เบิก */}
+      {/* ผู้เบิก (ลงชื่อไว้ในเครื่องนี้) */}
       <div>
         <label className="block text-[10px] font-black text-pink-400 uppercase tracking-[0.15em] mb-1.5">
-          ชื่อผู้เบิกสินค้า
+          ผู้เบิกสินค้า
         </label>
-        <input
-          type="text"
-          value={requesterName}
-          onChange={(e) => setRequesterName(e.target.value)}
-          placeholder="ชื่อ - นามสกุล"
-          className="block w-full py-2.5 px-3.5 bg-white border border-slate-200 hover:border-pink-300 focus:border-pink-400 focus:ring-2 focus:ring-pink-400/15 rounded-xl text-sm font-semibold text-slate-700 placeholder:text-slate-300 outline-none transition-all shadow-sm"
-        />
+        <div className="flex items-center justify-between gap-2 rounded-xl bg-pink-50/60 px-3.5 py-2.5 ring-1 ring-pink-100">
+          <span className="text-sm font-bold text-slate-700 truncate">👤 {requesterName}</span>
+          <button type="button" onClick={onChangeName} className="shrink-0 text-xs font-black text-pink-500 hover:text-pink-600 hover:underline">
+            เปลี่ยน
+          </button>
+        </div>
       </div>
 
       {/* Divider */}
@@ -104,7 +104,7 @@ const CartFormContent = ({
           </div>
         ) : (
           cart.map((item) => (
-            <div key={item.id} className="flex items-center gap-2.5 bg-white p-2 border border-slate-100 rounded-xl hover:border-pink-100 transition-all group">
+            <div key={item.id} className="group flex items-center gap-2.5 rounded-xl bg-white p-2 ring-1 ring-pink-100/70 transition-all">
               <div className="w-9 h-9 bg-pink-50 rounded-lg shrink-0 flex items-center justify-center overflow-hidden border border-pink-50">
                 {item.image_url
                   ? <img src={item.image_url} alt={item.name} className="w-full h-full object-cover" />
@@ -150,6 +150,59 @@ const CartFormContent = ({
 );
 
 // ── Pagination ────────────────────────────────────────────────────────────────
+// ลงชื่อผู้เบิก — กรอกครั้งเดียวต่อเครื่อง แล้วจำไว้ เปลี่ยนได้ทุกเมื่อ
+function NameGate({
+  branchName,
+  onSave,
+  onChangeBranch,
+  onClose,
+}: {
+  branchName: string;
+  onSave: (name: string) => void;
+  onChangeBranch?: () => void;
+  onClose?: () => void;
+}) {
+  const [draft, setDraft] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!draft.trim()) { setError('กรุณากรอกชื่อ - นามสกุล'); return; }
+    onSave(draft);
+    onClose?.();
+  };
+
+  return (
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
+      <form onSubmit={submit} className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
+        <h2 className="text-xl font-black text-slate-800">ใครกำลังเบิกของ?</h2>
+        <p className="mt-1 text-sm font-semibold text-slate-500">ชื่อจะติดกับใบเบิกทุกใบที่คุณส่งจากเครื่องนี้ ({branchName})</p>
+        <input
+          type="text"
+          value={draft}
+          onChange={(e) => { setDraft(e.target.value); setError(null); }}
+          placeholder="ชื่อ - นามสกุล"
+          autoFocus
+          aria-label="ชื่อผู้เบิก"
+          className="mt-4 block w-full rounded-xl border border-pink-400 bg-white px-4 py-3 text-base font-semibold text-slate-800 placeholder:text-slate-300 outline-none transition focus:ring-4 focus:ring-pink-100"
+        />
+        {error && <p role="alert" className="mt-2 text-xs font-bold text-rose-600">⚠️ {error}</p>}
+        <button type="submit" className="mt-4 w-full rounded-xl bg-linear-to-r from-pink-500 to-rose-500 py-3 text-sm font-black text-white shadow-lg shadow-pink-500/25 transition hover:opacity-90 active:scale-[0.99]">
+          {onClose ? 'บันทึกชื่อ' : 'เริ่มเบิกของ'}
+        </button>
+        <div className="mt-3 flex items-center justify-between text-xs font-bold">
+          {onChangeBranch ? (
+            <button type="button" onClick={onChangeBranch} className="text-slate-500 hover:text-pink-600">← เปลี่ยนสาขา</button>
+          ) : <span />}
+          {onClose && (
+            <button type="button" onClick={onClose} className="text-slate-500 hover:text-pink-600">ยกเลิก</button>
+          )}
+        </div>
+      </form>
+    </div>
+  );
+}
+
 const ITEMS_PER_PAGE = 15;
 
 function buildPageNumbers(current: number, total: number): (number | '…')[] {
@@ -169,6 +222,8 @@ export default function RequisitionPage() {
   const [branches, setBranches]         = useState<{ name: string }[]>([]);
   const [searchTerm, setSearchTerm]     = useState('');
   const [requesterName, setRequesterName] = useState('');
+  const [nameHydrated, setNameHydrated] = useState(false);
+  const [nameOpen, setNameOpen] = useState(false);
   const [branchName, setBranchName]     = useState('');
   const [cart, setCart]                 = useState<CartItem[]>([]);
   const [loading, setLoading]           = useState(false);
@@ -211,13 +266,29 @@ export default function RequisitionPage() {
       } catch {
         // localStorage อาจใช้ไม่ได้ — ให้เลือกสาขาใหม่
       }
+      try {
+        const savedName = window.localStorage.getItem(NAME_STORAGE_KEY);
+        if (savedName) setRequesterName(savedName);
+      } catch {
+        // localStorage อาจใช้ไม่ได้ — ให้ลงชื่อใหม่
+      }
       setBranchHydrated(true);
+      setNameHydrated(true);
     }, 0);
     return () => clearTimeout(timer);
   }, []);
 
+  const saveRequesterName = (name: string) => {
+    const trimmed = name.trim();
+    setRequesterName(trimmed);
+    try {
+      window.localStorage.setItem(NAME_STORAGE_KEY, trimmed);
+    } catch {
+      // ไม่กระทบการเบิก
+    }
+  };
+
   const selectBranch = (name: string) => {
-    if (name !== branchName) setRequesterName('');
     setBranchName(name);
     setPickingBranch(false);
     try {
@@ -336,49 +407,48 @@ export default function RequisitionPage() {
     );
   }
 
+  if (!nameHydrated) return <div className="min-h-screen bg-[#fdf4f7]" />;
+  if (!requesterName) {
+    return <NameGate branchName={branchName} onSave={saveRequesterName} onChangeBranch={() => setPickingBranch(true)} />;
+  }
+
   return (
     <div className="min-h-screen bg-[#fdf4f7] py-6 sm:py-8 px-3 sm:px-6 lg:px-8 text-slate-800 relative pb-24 lg:pb-10">
+      {nameOpen && (
+        <NameGate branchName={branchName} onSave={saveRequesterName} onClose={() => setNameOpen(false)} />
+      )}
       <div className="max-w-7xl mx-auto space-y-5">
 
         {catalogError && <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-center text-sm font-bold text-rose-600">⚠️ {catalogError}</div>}
         {catalogLoading && <div className="rounded-2xl border border-pink-100 bg-white px-4 py-3 text-center text-sm font-bold text-pink-500"><span className="mr-2 inline-block h-3 w-3 animate-spin rounded-full border-2 border-pink-200 border-t-pink-500" />กำลังโหลดสินค้า...</div>}
 
         {/* ── Header ── */}
-        <div className="relative bg-white border border-pink-100/80 rounded-2xl overflow-hidden shadow-sm">
-          {/* decorative gradient strip */}
-          <div className="absolute top-0 inset-x-0 h-1 bg-linear-to-r from-pink-400 via-rose-400 to-pink-500" />
-          {/* subtle mesh */}
-          <div className="absolute inset-0 opacity-[0.03] pointer-events-none"
-            style={{ backgroundImage: 'radial-gradient(circle at 80% 50%, #f43f5e 0%, transparent 60%)' }} />
+        <div className="relative overflow-hidden rounded-2xl bg-linear-to-r from-white via-white to-pink-50/70 shadow-sm shadow-pink-100/60 ring-1 ring-pink-100/70">
+          <div className="absolute inset-x-0 top-0 h-[3px] bg-linear-to-r from-pink-400 via-rose-400 to-pink-500" />
 
-          <div className="relative p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="w-11 h-11 rounded-xl bg-pink-50 flex items-center justify-center overflow-hidden border border-pink-100 shadow-inner">
-                <img src="/logo.png" alt="Logo" className="w-full h-full object-cover" />
+          <div className="relative flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-pink-50 ring-2 ring-pink-100">
+                <img src="/logo.png" alt="Logo" className="h-full w-full object-cover" />
               </div>
-              <div>
-                <h1 className="text-lg sm:text-xl font-black tracking-tight text-slate-800 leading-tight">
-                  ใบเบิกของ Aemori
-                </h1>
-                <p className="text-xs font-bold text-slate-600 mt-0.5">
-                  🏪 {branchName}{' '}
-                  <button type="button" onClick={() => setPickingBranch(true)} className="font-black text-pink-500 hover:underline">
+              <div className="min-w-0">
+                <h1 className="text-lg font-black leading-tight tracking-tight text-slate-800 sm:text-xl">ใบเบิกของ Aemori</h1>
+                <p className="mt-0.5 flex items-center gap-1.5 text-xs font-bold text-slate-600">
+                  <span className="truncate">🏪 {branchName}</span>
+                  <button type="button" onClick={() => setPickingBranch(true)} className="shrink-0 rounded-full bg-pink-50 px-2.5 py-0.5 text-[11px] font-black text-pink-600 ring-1 ring-pink-100 hover:bg-pink-100">
                     เปลี่ยนสาขา
-                  </button>
-                </p>
+                  </button>                </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              {totalCartItems > 0 && (
-                <div className="flex items-center gap-2 bg-pink-50 border border-pink-100 rounded-xl px-3.5 py-2">
-                  <span className="text-xs font-black text-pink-500">🛒</span>
-                  <span className="text-sm font-black text-pink-600">{totalCartItems} ชิ้น</span>
-                  <span className="text-xs text-pink-300">|</span>
-                  <span className="text-xs font-semibold text-pink-400">{cart.length} รายการ</span>
-                </div>
-              )}
-            </div>
+            {totalCartItems > 0 && (
+              <div className="flex shrink-0 items-center gap-2 self-start rounded-full bg-pink-50 px-3.5 py-1.5 ring-1 ring-pink-100 sm:self-center">
+                <span className="text-xs font-black text-pink-500">🛒</span>
+                <span className="text-sm font-black text-pink-600">{totalCartItems} ชิ้น</span>
+                <span className="text-xs text-pink-300">|</span>
+                <span className="text-xs font-semibold text-pink-400">{cart.length} รายการ</span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -389,13 +459,13 @@ export default function RequisitionPage() {
 
             {/* Search bar */}
             <div className="relative mb-4 group">
-              <span className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none text-slate-300 group-focus-within:text-pink-400 transition-colors text-sm">🔍</span>
+              <span className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none text-slate-400 text-sm">🔍</span>
               <input
                 type="text"
                 placeholder="ค้นหาสินค้า เช่น กระดาษ A4, ปากกา..."
                 value={searchTerm}
                 onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-                className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 hover:border-pink-200 focus:border-pink-400 rounded-xl outline-none focus:ring-2 focus:ring-pink-400/15 transition-all text-sm font-semibold text-slate-700 placeholder:text-slate-300 shadow-sm"
+                className="h-12 w-full rounded-full border border-pink-100 bg-white pl-11 pr-4 text-base font-semibold text-slate-700 shadow-sm outline-none transition-all placeholder:text-slate-300 focus:border-pink-400 focus:ring-2 focus:ring-pink-400/15"
               />
               {searchTerm && (
                 <button
@@ -417,7 +487,7 @@ export default function RequisitionPage() {
             {/* Items grid — catalog style: image on top */}
             <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
               {filteredItems.length === 0 ? (
-                <div className="col-span-full text-center py-16 bg-white rounded-2xl border border-slate-100 shadow-sm">
+                <div className="col-span-full rounded-2xl bg-white py-16 text-center shadow-sm ring-1 ring-pink-100/70">
                   <span className="text-4xl block mb-2 opacity-30">📂</span>
                   <p className="text-slate-400 text-sm font-bold">
                     {searchTerm ? `ไม่พบสินค้า "${searchTerm}"` : 'ยังไม่มีสินค้าในระบบ'}
@@ -430,16 +500,16 @@ export default function RequisitionPage() {
                   return (
                     <div
                       key={item.id}
-                      className={`bg-white border rounded-2xl overflow-hidden flex flex-col transition-all duration-200 group ${
+                      className={`group flex min-w-0 flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 transition-all duration-200 ${
                         isClicked
-                          ? 'border-rose-300 ring-2 ring-rose-400/10 shadow-md shadow-rose-100'
+                          ? 'ring-rose-300 shadow-md shadow-rose-100'
                           : inCart
-                          ? 'border-pink-200 shadow-sm shadow-pink-100/50'
-                          : 'border-slate-100 hover:border-pink-200 hover:shadow-md hover:shadow-pink-50 hover:-translate-y-0.5'
+                          ? 'ring-pink-300 shadow-pink-100/50'
+                          : 'ring-pink-100/70 hover:shadow-md hover:shadow-pink-100/60'
                       }`}
                     >
                       {/* Image area */}
-                      <div className="relative aspect-square bg-slate-50 overflow-hidden">
+                      <div className="relative aspect-square overflow-hidden bg-pink-50/40">
                         {item.image_url ? (
                           <img
                             src={item.image_url}
@@ -466,19 +536,19 @@ export default function RequisitionPage() {
                       </div>
 
                       {/* Info + button */}
-                      <div className="p-2.5 flex flex-col gap-2 flex-1">
-                        <h4 className="font-bold text-slate-800 text-xs leading-snug line-clamp-2 group-hover:text-pink-600 transition-colors flex-1">
+                      <div className="flex flex-1 flex-col gap-2 p-2.5">
+                        <h4 className="line-clamp-2 min-h-[2.4rem] flex-1 text-xs font-bold leading-tight text-slate-800 transition-colors group-hover:text-pink-600">
                           {item.name}
                         </h4>
                         <button
                           type="button"
                           onClick={() => addToCart(item)}
-                          className={`w-full py-2 rounded-xl font-black text-xs active:scale-95 transition-all border ${
+                          className={`w-full rounded-full py-2 text-xs font-black transition-all active:scale-95 ${
                             isClicked
-                              ? 'bg-rose-500 border-rose-500 text-white shadow-md shadow-rose-200'
+                              ? 'bg-rose-500 text-white shadow-md shadow-rose-200'
                               : inCart
-                              ? 'bg-pink-500 border-pink-500 text-white'
-                              : 'bg-pink-50 border-pink-100 text-pink-600 hover:bg-pink-500 hover:text-white hover:border-pink-500 hover:shadow-md hover:shadow-pink-200/50'
+                              ? 'bg-pink-600 text-white shadow-sm shadow-pink-200'
+                              : 'bg-pink-500 text-white shadow-sm shadow-pink-200 hover:opacity-90'
                           }`}
                         >
                           {isClicked ? '✓ เพิ่มแล้ว' : inCart ? `+ เพิ่ม (${inCart.quantity})` : '+ เพิ่มในตะกร้า'}
@@ -500,7 +570,7 @@ export default function RequisitionPage() {
                   <button
                     onClick={() => setCurrentPage((p) => p - 1)}
                     disabled={currentPage === 1}
-                    className="px-3 py-1.5 rounded-xl text-xs font-bold border border-pink-100 bg-white text-pink-400 hover:bg-pink-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all active:scale-95 shadow-sm"
+                    className="rounded-full px-3.5 py-1.5 text-xs font-bold bg-white text-pink-600 ring-1 ring-pink-100 hover:bg-pink-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all active:scale-95 shadow-sm"
                   >
                     ← ก่อนหน้า
                   </button>
@@ -511,10 +581,10 @@ export default function RequisitionPage() {
                       <button
                         key={p}
                         onClick={() => setCurrentPage(p as number)}
-                        className={`w-8 h-8 rounded-xl text-xs font-bold transition-all active:scale-95 ${
+                        className={`h-8 w-8 rounded-full text-xs font-bold transition-all active:scale-95 ${
                           currentPage === p
-                            ? 'bg-linear-to-br from-pink-500 to-rose-500 text-white shadow-md shadow-pink-300/40'
-                            : 'border border-pink-100 bg-white text-pink-400 hover:bg-pink-50 shadow-sm'
+                            ? 'bg-linear-to-r from-pink-500 to-rose-400 text-white shadow-md shadow-pink-200'
+                            : 'bg-white text-pink-600 ring-1 ring-pink-100 hover:bg-pink-50 shadow-sm'
                         }`}
                       >
                         {p}
@@ -524,7 +594,7 @@ export default function RequisitionPage() {
                   <button
                     onClick={() => setCurrentPage((p) => p + 1)}
                     disabled={currentPage === totalPages}
-                    className="px-3 py-1.5 rounded-xl text-xs font-bold border border-pink-100 bg-white text-pink-400 hover:bg-pink-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all active:scale-95 shadow-sm"
+                    className="rounded-full px-3.5 py-1.5 text-xs font-bold bg-white text-pink-600 ring-1 ring-pink-100 hover:bg-pink-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all active:scale-95 shadow-sm"
                   >
                     ถัดไป →
                   </button>
@@ -535,7 +605,7 @@ export default function RequisitionPage() {
 
           {/* ── Right: Desktop cart ── */}
           <div className="hidden lg:block lg:w-80 shrink-0">
-            <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden lg:sticky lg:top-6">
+            <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-pink-100/70 lg:sticky lg:top-6">
               {/* Cart header strip */}
               <div className="bg-linear-to-r from-pink-500 to-rose-500 px-5 py-4 flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -551,7 +621,7 @@ export default function RequisitionPage() {
               <div className="p-4">
                 <CartFormContent
                   branchName={branchName} onChangeBranch={() => setPickingBranch(true)}
-                  requesterName={requesterName} setRequesterName={setRequesterName} formError={formError}
+                  requesterName={requesterName} onChangeName={() => setNameOpen(true)} formError={formError}
                   handlePreSubmitCheck={handlePreSubmitCheck}
                   totalCartItems={totalCartItems}
                   cart={cart} updateQuantity={updateQuantity} removeFromCart={removeFromCart}
@@ -640,7 +710,7 @@ export default function RequisitionPage() {
         <div className="flex-1 overflow-hidden p-4">
           <CartFormContent
             branchName={branchName} onChangeBranch={() => { setIsCartOpen(false); setPickingBranch(true); }}
-            requesterName={requesterName} setRequesterName={setRequesterName} formError={formError}
+            requesterName={requesterName} onChangeName={() => setNameOpen(true)} formError={formError}
             handlePreSubmitCheck={handlePreSubmitCheck}
             totalCartItems={totalCartItems}
             cart={cart} updateQuantity={updateQuantity} removeFromCart={removeFromCart}

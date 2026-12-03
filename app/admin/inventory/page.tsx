@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { callApi, errorText } from '@/lib/requisition-api';
 import { compressImage } from '@/lib/stock-request/client';
 import AdminNav from '../components/AdminNav';
-import ExcelJS from 'exceljs';
+import type { Row as ExcelRow } from 'exceljs';
 
 interface InventoryItem {
   id: string;
@@ -253,7 +253,7 @@ export default function AdminInventoryPage() {
     setCurrentPage(1);
   }, [searchTerm]);
 
-  const styleHeaderRow = (row: ExcelJS.Row) => {
+  const styleHeaderRow = (row: ExcelRow) => {
     row.eachCell((cell) => {
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFCE4EC' } };
       cell.font = { bold: true, size: 12 };
@@ -262,7 +262,7 @@ export default function AdminInventoryPage() {
     });
   };
 
-  const styleDataRow = (row: ExcelJS.Row, rightAlignCols: number[] = []) => {
+  const styleDataRow = (row: ExcelRow, rightAlignCols: number[] = []) => {
     row.eachCell((cell) => {
       cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
     });
@@ -270,6 +270,7 @@ export default function AdminInventoryPage() {
   };
 
   const handleExportToExcel = async () => {
+    const { default: ExcelJS } = await import('exceljs');
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet('คลังสินค้า');
 
@@ -372,7 +373,7 @@ export default function AdminInventoryPage() {
     );
 
   return (
-    <div className="min-h-screen bg-linear-to-br from-pink-50 via-white to-rose-50/30 py-6 sm:py-8 px-3 sm:px-6 lg:px-8 text-slate-800">
+    <div className="min-h-screen bg-[#fdf4f7] py-6 sm:py-8 px-3 sm:px-6 lg:px-8 md:pl-64 text-slate-800">
       <div className="max-w-7xl mx-auto space-y-5">
 
         <AdminNav />

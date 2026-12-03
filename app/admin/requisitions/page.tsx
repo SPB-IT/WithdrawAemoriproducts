@@ -473,7 +473,7 @@ export default function AdminRequisitionsPage() {
   const rejectedCount_detail = details.filter((d) => !!d.rejection_reason).length;
 
   return (
-    <div className="min-h-screen bg-linear-to-br from-pink-50 via-white to-rose-50/30 py-6 sm:py-8 px-3 sm:px-6 lg:px-8 text-slate-800">
+    <div className="min-h-screen bg-[#fdf4f7] py-6 sm:py-8 px-3 sm:px-6 lg:px-8 md:pl-64 text-slate-800">
       <div className="max-w-6xl mx-auto space-y-5">
 
         {/* Navbar */}

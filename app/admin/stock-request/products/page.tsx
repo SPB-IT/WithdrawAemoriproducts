@@ -1,11 +1,14 @@
 'use client';
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
-import ProductImportDialog, { imageToDataUrl } from '@/components/stock-request/ProductImportDialog';
+import dynamic from 'next/dynamic';
+import { imageToDataUrl } from '@/lib/stock-request/image-data-url';
 import { EmptyState, ErrorState, Field, InlineError, LoadingState, Modal, Spinner, inputClass, primaryButton, secondaryButton } from '@/components/stock-request/ui';
 import { apiFetch, errorMessage } from '@/lib/stock-request/client';
-import ProductExportDialog from '@/components/stock-request/ProductExportDialog';
-import { downloadTemplate } from '@/lib/stock-request/product-excel';
+
+// หน้านำเข้า/ส่งออกใช้ไลบรารี Excel หนัก จึงโหลดเฉพาะตอนเปิดหน้าต่างนั้น
+const ProductImportDialog = dynamic(() => import('@/components/stock-request/ProductImportDialog'), { ssr: false });
+const ProductExportDialog = dynamic(() => import('@/components/stock-request/ProductExportDialog'), { ssr: false });
 
 // สินค้าของระบบแจ้งสินค้าใกล้หมด (แยกจากคลังของระบบเบิกสินค้า)
 interface Product {
@@ -154,7 +157,7 @@ export default function StockRequestProductsPage() {
           <p className="text-xs font-semibold text-slate-500">รายการที่สาขาเลือกได้ · {products.length} รายการ ({products.filter((p) => p.is_active).length} เปิดใช้งาน)</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={downloadTemplate} className={`${secondaryButton} px-4 py-2.5`}>⬇️ ดาวน์โหลดฟอร์ม</button>
+          <button type="button" onClick={async () => { const { downloadTemplate } = await import('@/lib/stock-request/product-excel'); downloadTemplate(); }} className={`${secondaryButton} px-4 py-2.5`}>⬇️ ดาวน์โหลดฟอร์ม</button>
           <button type="button" onClick={() => setExporting(true)} className={`${secondaryButton} px-4 py-2.5`}>📤 ส่งออกสินค้า</button>
           <button type="button" onClick={() => setImporting(true)} className={`${secondaryButton} px-4 py-2.5`}>📥 นำเข้า Excel / รูป</button>
           <button type="button" onClick={openNew} className={`${primaryButton} px-5 py-2.5`}>+ เพิ่มสินค้า</button>
@@ -260,15 +263,15 @@ export default function StockRequestProductsPage() {
         </div>
       )}
 
-      <ProductExportDialog open={exporting} onClose={() => setExporting(false)} products={products} />
+      {exporting && <ProductExportDialog open={exporting} onClose={() => setExporting(false)} products={products} />}
 
-      <ProductImportDialog
+      {importing && <ProductImportDialog
         open={importing}
         onClose={() => setImporting(false)}
         onDone={load}
         existingCodes={new Set(products.map((p) => p.product_code))}
         categories={categories.filter((name) => name !== UNCATEGORIZED)}
-      />
+      />}
 
       <Modal
         open={Boolean(draft)}

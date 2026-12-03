@@ -26,7 +26,7 @@ export default function BranchPicker({
   }, [branches, query]);
 
   return (
-    <main className="min-h-screen bg-linear-to-b from-pink-50 via-white to-rose-50/40 px-4 py-8 text-slate-800">
+    <main className="min-h-screen bg-[#fdf4f7] px-4 py-8 text-slate-800">
       <div className="mx-auto max-w-xl">
         {onCancel ? (
           <button type="button" onClick={onCancel} className="text-xs font-bold text-slate-500 hover:text-pink-600">
@@ -37,7 +37,7 @@ export default function BranchPicker({
             ← หน้าหลัก
           </Link>
         )}
-        <h1 className="mt-3 text-2xl font-black">เลือกสาขา</h1>
+        <h1 className="mt-3 text-2xl font-black text-slate-800">เลือกสาขา</h1>
         <p className="mt-1 text-sm text-slate-500">ระบบเบิกสินค้า Aemori — เลือกสาขาที่คุณประจำอยู่</p>
 
         <div className="relative mt-5">
@@ -46,7 +46,7 @@ export default function BranchPicker({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="ค้นหาชื่อสาขา"
-            className="block w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3.5 text-sm font-medium text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-pink-400 focus:ring-4 focus:ring-pink-100"
+            className="block h-12 w-full rounded-full border border-pink-100 bg-white pl-11 pr-4 text-base font-semibold text-slate-800 shadow-sm outline-none transition placeholder:text-slate-300 focus:border-pink-400 focus:ring-2 focus:ring-pink-400/15"
             autoFocus
             aria-label="ค้นหาชื่อสาขา"
           />
@@ -75,7 +75,7 @@ export default function BranchPicker({
                     <button
                       type="button"
                       onClick={() => onSelect(branch.name)}
-                      className={`flex w-full items-center justify-between gap-3 rounded-2xl border bg-white px-4 py-3.5 text-left shadow-sm transition hover:border-pink-300 hover:shadow-md ${isCurrent ? 'border-pink-400 ring-2 ring-pink-100' : 'border-slate-100'}`}
+                      className={`flex w-full items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3.5 text-left shadow-sm ring-1 transition hover:shadow-md hover:shadow-pink-100/60 ${isCurrent ? 'ring-2 ring-pink-400' : 'ring-pink-100/70'}`}
                     >
                       <span className="flex items-center gap-3">
                         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-pink-50 text-lg">🏪</span>
