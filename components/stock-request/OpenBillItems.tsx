@@ -48,7 +48,6 @@ export default function OpenBillItems({ embedded = false }: { embedded?: boolean
   const [deleting, setDeleting] = useState<BillItemDetail | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [deleteStaff, setDeleteStaff] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -77,11 +76,12 @@ export default function OpenBillItems({ embedded = false }: { embedded?: boolean
 
   const removeItem = async () => {
     if (!deleting) return;
-    if (!deleteStaff.trim()) return setDeleteError('กรุณาระบุชื่อผู้ลบรายการ');
+    // ลบไม่ต้องลงชื่อ (กฎเดียวกับหน้าเลือกสินค้า): ใช้ชื่อที่จำไว้ในเครื่องนี้ ถ้าไม่มีบันทึกเป็น "ไม่ระบุชื่อ"
+    const who = storedStaffName(bill?.branch_id) || 'ไม่ระบุชื่อ';
     setDeleteBusy(true);
     setDeleteError(null);
     try {
-      await apiFetch(`/api/stock-request/branch/items/${deleting.id}`, { method: 'DELETE', json: { staffName: deleteStaff.trim() } });
+      await apiFetch(`/api/stock-request/branch/items/${deleting.id}`, { method: 'DELETE', json: { staffName: who } });
       setFlash(`ลบ “${deleting.product_name}” แล้ว`);
       setDeleting(null);
       void load();
@@ -152,7 +152,6 @@ export default function OpenBillItems({ embedded = false }: { embedded?: boolean
                             type="button"
                             onClick={() => {
                               setDeleteError(null);
-                              setDeleteStaff('');
                               setDeleting(item);
                             }}
                             className="rounded-lg bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-600 ring-1 ring-rose-100 hover:bg-rose-100"
@@ -202,14 +201,21 @@ export default function OpenBillItems({ embedded = false }: { embedded?: boolean
           </>
         }
       >
-        <div className="space-y-2">
-          <StaffNameField label="ชื่อผู้ลบรายการ" value={deleteStaff} onChange={setDeleteStaff} />
-          <InlineError message={deleteError} />
-        </div>
+        <InlineError message={deleteError} />
       </ConfirmDialog>
 
     </div>
   );
+}
+
+// ชื่อที่จำไว้ในเครื่องนี้สำหรับสาขานั้น (ตั้งจากหน้าเลือกสินค้า)
+function storedStaffName(branchId: number | undefined): string {
+  if (!branchId) return '';
+  try {
+    return window.localStorage.getItem(`sr-staff-${branchId}`)?.trim() ?? '';
+  } catch {
+    return '';
+  }
 }
 
 // แก้ไขรายการที่ลงผิด (ก่อนตัดบิล) — เปลี่ยนรูปได้ ถ้าไม่ถ่ายใหม่จะใช้รูปเดิม

@@ -263,7 +263,7 @@ function WorkPage() {
 
   // ตั้งจำนวนของบรรทัดในบิล (0 = ลบ) — อัปเดตทันที แล้วบันทึกเบื้องหลัง
   const setLineQty = async (line: Line, next: number) => {
-    if (!requireStaff()) return;
+    if (next >= 1 && !requireStaff()) return;
     if (line.id.startsWith('temp-')) {
       setActionError('กำลังบันทึกรายการนี้ กรุณารอสักครู่แล้วค่อยแก้จำนวน');
       return;
@@ -308,8 +308,8 @@ function WorkPage() {
     void setLineQty(mine, mine.quantity - 1);
   };
 
+  // ลบรายการ: ไม่ต้องถามชื่อเพิ่ม เพราะหน้านี้บังคับลงชื่อก่อนใช้งานอยู่แล้ว
   const removeLine = (line: Line) => {
-    if (!requireStaff()) return;
     setFlash(`ลบ “${line.product_name}” แล้ว`);
     void setLineQty(line, 0);
   };
