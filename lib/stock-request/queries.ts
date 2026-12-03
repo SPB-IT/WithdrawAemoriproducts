@@ -208,6 +208,18 @@ export async function loadBillDetails(bills: BillRow[], options: BillDetailOptio
   const auditLogs = (auditResult.data ?? []) as AuditLogRow[];
 
   const allSubs = items.flatMap((item) => item.item_substitutions ?? []);
+  // หมวดหมู่ของสินค้าในรายการ (ใช้เรียงสินค้าให้อยู่หมวดเดียวกันติดกัน)
+  const catalogIds = [...new Set(items.map((item) => item.catalog_item_id).filter((id): id is string => Boolean(id)))];
+  const categoryById = new Map<string, string | null>();
+  const catalogImageById = new Map<string, string | null>();
+  if (catalogIds.length > 0) {
+    const { data: products } = await db.from('products').select('id, category, image_url').in('id', catalogIds);
+    for (const row of (products ?? []) as { id: string; category: string | null; image_url: string | null }[]) {
+      categoryById.set(row.id, row.category);
+      catalogImageById.set(row.id, row.image_url);
+    }
+  }
+
   const [photoUrls, adminNames] = await Promise.all([
     photos ? signPhotoUrls([...items.map((item) => item.photo_path), ...allSubs.map((sub) => sub.photo_path)]) : Promise.resolve(new Map<string, string>()),
     getAdminNameMap([...bills.flatMap((bill) => [bill.billed_by, bill.shipped_by]), ...allSubs.map((sub) => sub.created_by)]),
@@ -224,7 +236,13 @@ export async function loadBillDetails(bills: BillRow[], options: BillDetailOptio
     const history = (subs ?? []).slice().sort((a, b) => a.created_at.localeCompare(b.created_at)).map(toSubDetail);
     const detail: BillItemDetail = {
       ...item,
-      photo_url: item.photo_path ? photoUrls.get(item.photo_path) ?? null : null,
+      category: item.catalog_item_id ? categoryById.get(item.catalog_item_id) ?? null : null,
+      // สินค้าจากรายการ ใช้รูปของสินค้านั้นถ้าไม่มีรูปที่ถ่ายเอง
+      photo_url: item.photo_path
+        ? photoUrls.get(item.photo_path) ?? null
+        : item.catalog_item_id
+          ? catalogImageById.get(item.catalog_item_id) ?? null
+          : null,
       substitution: history.find((sub) => sub.is_active) ?? null,
       substitution_history: history,
     };

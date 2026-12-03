@@ -58,6 +58,8 @@ export interface BillItemRow {
   id: string;
   bill_id: string;
   branch_id: number;
+  /** รหัสสินค้าในรายการ ถ้าสาขาเลือกจากรายการ (null = ถ่ายรูปเอง) */
+  catalog_item_id: string | null;
   product_name: string;
   product_code: string;
   stock_on_hand: number | null;
@@ -80,6 +82,21 @@ export interface BillItemRow {
   removed_by: string | null;
   created_at: string;
   updated_at: string;
+}
+
+/** บรรทัดในตะกร้าสาขา (ยังไม่เข้าบิล) */
+export interface CartLineRow {
+  id: string;
+  branch_id: number;
+  kind: 'catalog' | 'photo';
+  catalog_item_id: string | null;
+  product_name: string;
+  product_code: string;
+  quantity: number;
+  staff_note: string | null;
+  photo_path: string | null;
+  added_by_name: string;
+  created_at: string;
 }
 
 export interface SubstitutionRow {
@@ -139,6 +156,8 @@ export interface SubstitutionDetail extends SubstitutionRow {
 
 export interface BillItemDetail extends BillItemRow {
   photo_url: string | null;
+  /** หมวดหมู่ของสินค้าในรายการ (จาก products) · null = ไม่มีหมวด/ถ่ายรูปเอง */
+  category?: string | null;
   substitution: SubstitutionDetail | null;
   substitution_history: SubstitutionDetail[];
 }

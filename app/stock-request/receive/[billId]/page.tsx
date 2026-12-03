@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { IssueBadge, IssueBanner, QtyLine, RemovedItems } from '@/components/stock-request/BillParts';
-import BranchShell, { useBranch } from '@/components/stock-request/BranchShell';
-import StaffNameField, { readRecentStaff, saveRecentStaff, useBranchStaffNames } from '@/components/stock-request/StaffNameField';
+import BranchShell from '@/components/stock-request/BranchShell';
+import StaffNameField from '@/components/stock-request/StaffNameField';
 import { ConfirmDialog, ErrorState, InlineError, LoadingState, PhotoThumb, Spinner, StatusBadge, inputClass, primaryButton, secondaryButton } from '@/components/stock-request/ui';
 import { apiFetch, errorMessage, formatDateTime } from '@/lib/stock-request/client';
 import type { BillDetail, BillItemDetail } from '@/lib/stock-request/types';
@@ -21,14 +21,11 @@ export default function ReceiveCheckPage() {
 // เช็คของที่ได้รับ (สาขา): ติ๊กทีละรายการว่าได้รับ / ไม่ได้รับ (ต้องมีหมายเหตุ) → ยืนยันรับ · ส่งออก PDF เป็นหลักฐาน
 function ReceiveCheck() {
   const { billId } = useParams<{ billId: string }>();
-  const { branch } = useBranch();
   const [bill, setBill] = useState<BillDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [staffName, setStaffName] = useState('');
-  const [recentStaff, setRecentStaff] = useState<string[]>([]);
-  const knownStaff = useBranchStaffNames(true);
   const [nameMissing, setNameMissing] = useState(false);
   const nameRef = useRef<HTMLDivElement>(null);
   const [missingFor, setMissingFor] = useState<BillItemDetail | null>(null);
@@ -49,12 +46,9 @@ function ReceiveCheck() {
   useEffect(() => {
     const timer = setTimeout(() => {
       void load();
-      const recent = readRecentStaff(branch.id);
-      setRecentStaff(recent);
-      setStaffName(recent[0] ?? '');
     }, 0);
     return () => clearTimeout(timer);
-  }, [load, branch.id]);
+  }, [load]);
 
   useEffect(() => {
     if (!notice) return;
@@ -79,7 +73,6 @@ function ReceiveCheck() {
     setActionError(null);
     try {
       await apiFetch(`/api/stock-request/branch/items/${item.id}/receive-check`, { method: 'POST', json: { state, note: note ?? null, staffName: name } });
-      if (name) saveRecentStaff(branch.id, name);
       await load();
     } catch (err) {
       setActionError(errorMessage(err));
@@ -99,7 +92,6 @@ function ReceiveCheck() {
     setActionError(null);
     try {
       await apiFetch(`/api/stock-request/branch/bills/${bill.id}/receive`, { method: 'POST', json: { staffName: name } });
-      saveRecentStaff(branch.id, name);
       setConfirming(false);
       setNotice('ยืนยันรับสินค้าแล้ว');
       await load();
@@ -175,8 +167,6 @@ function ReceiveCheck() {
               setStaffName(value);
               if (value.trim()) setNameMissing(false);
             }}
-            recent={recentStaff}
-            known={knownStaff}
           />
           {nameMissing && <p className="mt-1 text-xs font-bold text-rose-600">⚠️ ลงชื่อผู้เช็คของก่อน</p>}
         </div>

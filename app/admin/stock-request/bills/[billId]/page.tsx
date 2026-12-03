@@ -24,6 +24,7 @@ import {
   secondaryButton,
 } from '@/components/stock-request/ui';
 import { ClientApiError, apiFetch, errorMessage, formatDateTime, formatNumber, uploadPhoto } from '@/lib/stock-request/client';
+import { sortBillItems } from '@/lib/stock-request/sort';
 import type { BillDetail, BillItemDetail } from '@/lib/stock-request/types';
 
 type Dialog =
@@ -111,7 +112,7 @@ export default function HqBillDetailPage() {
   if (error && !bill) return <ErrorState message={error} onRetry={load} />;
   if (!bill) return <LoadingState />;
 
-  const active = bill.items.filter((item) => !item.is_removed);
+  const active = sortBillItems(bill.items.filter((item) => !item.is_removed));
   const removed = bill.items.filter((item) => item.is_removed);
   const afterBilling = bill.status !== 'pending';
 
@@ -120,6 +121,21 @@ export default function HqBillDetailPage() {
       <Link href="/admin/stock-request/bills" className="text-xs font-bold text-slate-500 hover:text-pink-600">
         ← บิลทุกสาขา
       </Link>
+
+      {/* ขั้นตอนของบิล: ทำขั้นปัจจุบันจากหน้านี้ */}
+      <ol className="grid grid-cols-4 gap-1 rounded-2xl bg-white p-2 text-center text-xs font-black shadow-sm ring-1 ring-pink-100">
+        {(['pending', 'billed', 'shipped', 'received'] as const).map((key, index) => {
+          const order = ['pending', 'billed', 'shipped', 'received'];
+          const current = order.indexOf(bill.status);
+          const label = ['1 ตรวจ', '2 แพ็ค', '3 ส่ง', '4 รับ'][index];
+          return (
+            <li key={key} className={`rounded-xl py-2 ${index < current ? 'bg-emerald-50 text-emerald-700' : index === current ? 'bg-pink-500 text-white' : 'bg-slate-50 text-slate-400'}`}>
+              {index < current ? '✓ ' : ''}
+              {label}
+            </li>
+          );
+        })}
+      </ol>
 
       <section className="rounded-2xl border border-pink-100 bg-white p-5 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -582,12 +598,7 @@ function ResolveIssueDialog({ open, bill, onClose, onDone }: { open: boolean; bi
       setChoices(Object.fromEntries(missing.map((item) => [item.id, { mode: 'same' as CarryMode, name: '', code: '' }])));
       setNote('');
       setError(null);
-      try {
-        const list = JSON.parse(localStorage.getItem('sr_responsible_names') ?? '[]');
-        setResolver(Array.isArray(list) && typeof list[0] === 'string' ? list[0] : '');
-      } catch {
-        setResolver('');
-      }
+      setResolver('');
     }, 0);
     return () => clearTimeout(timer);
   }, [open, missing]);

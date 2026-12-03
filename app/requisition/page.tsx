@@ -3,31 +3,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import BranchPicker from '@/components/requisition/BranchPicker';
-import SystemSwitcher from '@/components/SystemSwitcher';
 import { callApi, errorText } from '@/lib/requisition-api';
 
 const BRANCH_STORAGE_KEY = 'aemori-requisition-branch';
-const REQUESTER_STORAGE_KEY = 'aemori-requisition-requesters';
-
-// ชื่อผู้เบิกที่เครื่องนี้เคยใช้ แยกตามสาขา (ล่าสุดก่อน)
-function readLocalRequesters(branch: string): string[] {
-  try {
-    const all = JSON.parse(window.localStorage.getItem(REQUESTER_STORAGE_KEY) ?? '{}') as Record<string, string[]>;
-    return Array.isArray(all[branch]) ? all[branch] : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveLocalRequester(branch: string, name: string) {
-  try {
-    const all = JSON.parse(window.localStorage.getItem(REQUESTER_STORAGE_KEY) ?? '{}') as Record<string, string[]>;
-    all[branch] = [name, ...(all[branch] ?? []).filter((n) => n !== name)].slice(0, 8);
-    window.localStorage.setItem(REQUESTER_STORAGE_KEY, JSON.stringify(all));
-  } catch {
-    // ไม่กระทบการเบิก
-  }
-}
 
 interface Item {
   id: string;
@@ -45,7 +23,6 @@ interface CartFormContentProps {
   onChangeBranch: () => void;
   requesterName: string;
   setRequesterName: (val: string) => void;
-  knownRequesters: string[];
   formError: string | null;
   handlePreSubmitCheck: (e: React.FormEvent) => void;
   totalCartItems: number;
@@ -61,7 +38,6 @@ const CartFormContent = ({
   onChangeBranch,
   requesterName,
   setRequesterName,
-  knownRequesters,
   formError,
   handlePreSubmitCheck,
   totalCartItems,
@@ -98,18 +74,6 @@ const CartFormContent = ({
           placeholder="ชื่อ - นามสกุล"
           className="block w-full py-2.5 px-3.5 bg-white border border-slate-200 hover:border-pink-300 focus:border-pink-400 focus:ring-2 focus:ring-pink-400/15 rounded-xl text-sm font-semibold text-slate-700 placeholder:text-slate-300 outline-none transition-all shadow-sm"
         />
-        {knownRequesters.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {knownRequesters.map((name) => {
-              const active = name === requesterName.trim();
-              return (
-                <button key={name} type="button" onClick={() => setRequesterName(name)} aria-pressed={active} className={`rounded-full px-3 py-1.5 text-xs font-bold ring-1 transition ${active ? 'bg-pink-500 text-white ring-pink-500' : 'bg-pink-50 text-pink-600 ring-pink-100 hover:bg-pink-100'}`}>
-                  {active ? '✓' : '👤'} {name}
-                </button>
-              );
-            })}
-          </div>
-        )}
       </div>
 
       {/* Divider */}
@@ -219,7 +183,6 @@ export default function RequisitionPage() {
   const cartHydratedRef = useRef(false);
   const [branchHydrated, setBranchHydrated] = useState(false);
   const [pickingBranch, setPickingBranch] = useState(false);
-  const [knownRequesters, setKnownRequesters] = useState<string[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -252,32 +215,6 @@ export default function RequisitionPage() {
     }, 0);
     return () => clearTimeout(timer);
   }, []);
-
-  // ชื่อผู้เบิก: เครื่องนี้เคยใช้ (ก่อน) + เคยเบิกในสาขานี้จากใบเบิกเก่า — กดเลือกได้ไม่ต้องพิมพ์ใหม่
-  useEffect(() => {
-    if (!branchName) return;
-    let cancelled = false;
-    const local = readLocalRequesters(branchName);
-    const timer = setTimeout(() => {
-      setKnownRequesters(local);
-      setRequesterName((current) => current || local[0] || '');
-    }, 0);
-    supabase
-      .from('requisitions')
-      .select('requester_name')
-      .eq('branch_name', branchName)
-      .order('created_at', { ascending: false })
-      .limit(200)
-      .then(({ data }) => {
-        if (cancelled || !data) return;
-        const fromDb = data.map((row) => String(row.requester_name ?? '').trim()).filter(Boolean);
-        setKnownRequesters([...new Set([...local, ...fromDb])].slice(0, 12));
-      });
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [branchName]);
 
   const selectBranch = (name: string) => {
     if (name !== branchName) setRequesterName('');
@@ -372,7 +309,6 @@ export default function RequisitionPage() {
         items: cart.map((item) => ({ itemId: item.id, quantity: item.quantity })),
       });
       setSubmittedRequisitionId(result.id);
-      saveLocalRequester(branchName, requesterName.trim());
       setCart([]);
       setSearchTerm('');
       setCurrentPage(1);
@@ -415,11 +351,7 @@ export default function RequisitionPage() {
           <div className="absolute inset-0 opacity-[0.03] pointer-events-none"
             style={{ backgroundImage: 'radial-gradient(circle at 80% 50%, #f43f5e 0%, transparent 60%)' }} />
 
-          {/* สลับระบบ — เมนูหลัก (แบบเดียวกับระบบแจ้งสินค้าใกล้หมด) */}
-          <div className="relative px-3 pt-4 sm:px-5">
-            <SystemSwitcher current="requisition" area="staff" branchName={branchName} variant="hero" />
-          </div>
-          <div className="relative p-5 pt-4 sm:p-6 sm:pt-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="relative p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <div className="w-11 h-11 rounded-xl bg-pink-50 flex items-center justify-center overflow-hidden border border-pink-100 shadow-inner">
                 <img src="/logo.png" alt="Logo" className="w-full h-full object-cover" />
@@ -619,7 +551,7 @@ export default function RequisitionPage() {
               <div className="p-4">
                 <CartFormContent
                   branchName={branchName} onChangeBranch={() => setPickingBranch(true)}
-                  requesterName={requesterName} setRequesterName={setRequesterName} knownRequesters={knownRequesters} formError={formError}
+                  requesterName={requesterName} setRequesterName={setRequesterName} formError={formError}
                   handlePreSubmitCheck={handlePreSubmitCheck}
                   totalCartItems={totalCartItems}
                   cart={cart} updateQuantity={updateQuantity} removeFromCart={removeFromCart}
@@ -708,7 +640,7 @@ export default function RequisitionPage() {
         <div className="flex-1 overflow-hidden p-4">
           <CartFormContent
             branchName={branchName} onChangeBranch={() => { setIsCartOpen(false); setPickingBranch(true); }}
-            requesterName={requesterName} setRequesterName={setRequesterName} knownRequesters={knownRequesters} formError={formError}
+            requesterName={requesterName} setRequesterName={setRequesterName} formError={formError}
             handlePreSubmitCheck={handlePreSubmitCheck}
             totalCartItems={totalCartItems}
             cart={cart} updateQuantity={updateQuantity} removeFromCart={removeFromCart}

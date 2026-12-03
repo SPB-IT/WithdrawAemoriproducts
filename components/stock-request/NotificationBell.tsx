@@ -15,10 +15,13 @@ export default function NotificationBell({
   endpoint,
   mode = 'clear',
   onOpenBill,
+  placement = 'header',
 }: {
   endpoint: string;
   mode?: 'clear' | 'list';
   onOpenBill?: (billId: string) => void;
+  /** sidebar = กระดิ่งอยู่ในเมนูซ้าย ให้กล่องรายการเปิดไปทางขวาของเมนู */
+  placement?: 'header' | 'sidebar';
 }) {
   const [items, setItems] = useState<NotificationView[]>([]);
   const [open, setOpen] = useState(false);
@@ -98,14 +101,20 @@ export default function NotificationBell({
         )}
       </button>
       {mode === 'list' && open && (
-        <div className="fixed inset-x-3 top-24 z-40 overflow-hidden rounded-2xl border border-pink-100 bg-white shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-[22rem]">
+        <div
+          className={
+            placement === 'sidebar'
+              ? 'fixed bottom-6 left-64 z-50 flex max-h-[75vh] w-[22rem] max-w-[calc(100vw-17rem)] flex-col overflow-hidden rounded-2xl border border-pink-100 bg-white text-slate-800 shadow-2xl'
+              : 'fixed inset-x-3 top-24 z-40 flex max-h-[75vh] flex-col overflow-hidden rounded-2xl border border-pink-100 bg-white text-slate-800 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-[22rem]'
+          }
+        >
           <div className="flex items-center justify-between border-b border-pink-50 px-4 py-3">
             <p className="text-sm font-black text-slate-800">การแจ้งเตือน</p>
             <button type="button" onClick={() => setOpen(false)} aria-label="ปิด" className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-500 hover:bg-rose-100 hover:text-rose-600">
               ✕
             </button>
           </div>
-          <div className="max-h-96 overflow-y-auto">
+          <div className="min-h-0 flex-1 overflow-y-auto">
             {failed && <p className="px-4 py-3 text-xs font-semibold text-rose-600">โหลดการแจ้งเตือนไม่สำเร็จ</p>}
             {items.length === 0 && !failed && <p className="px-4 py-8 text-center text-sm text-slate-400">ยังไม่มีการแจ้งเตือน</p>}
             {items.map((item) => (

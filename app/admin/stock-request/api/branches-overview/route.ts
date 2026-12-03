@@ -21,15 +21,14 @@ export const GET = handle(async (request: NextRequest) => {
     const { data, error } = await getServiceClient()
       .from('bills')
       .select('*')
-      .eq('status', 'received')
+      .neq('status', 'pending') // บิลที่ตัดแล้วทุกสถานะ (รอแพ็ค / จัดส่งแล้ว / ได้รับแล้ว)
       .or('issue_status.is.null,issue_status.neq.open')
-      .order('received_at', { ascending: false })
+      .order('billed_at', { ascending: false })
       .limit(1500);
     if (error) throw fromDbError(error);
     const perBranch = new Map<number, BillRow[]>();
     for (const bill of (data ?? []) as BillRow[]) {
-      const list = perBranch.get(bill.branch_id) ?? [];
-      if (list.length < 3) perBranch.set(bill.branch_id, [...list, bill]);
+      perBranch.set(bill.branch_id, [...(perBranch.get(bill.branch_id) ?? []), bill]);
     }
     const details = await loadBillDetails([...perBranch.values()].flat(), { photos: false, includeRemoved: false });
     const [names, order] = await Promise.all([getBranchNameMap(), getBranchOrder()]);

@@ -9,28 +9,10 @@ import ShipDialog from '@/components/stock-request/ShipDialog';
 import { ConfirmDialog, ErrorState, Field, InlineError, LoadingState, Modal, PhotoThumb, Spinner, StatusBadge, inputClass, primaryButton, secondaryButton } from '@/components/stock-request/ui';
 import { apiFetch, errorMessage, formatDateTime, formatNumber, uploadPhoto } from '@/lib/stock-request/client';
 import { isPartial } from '@/lib/stock-request/qty';
+import { sortBillItems } from '@/lib/stock-request/sort';
 import type { BillDetail, BillItemDetail } from '@/lib/stock-request/types';
 
 const REFRESH_MS = 10_000;
-const PICKER_KEY = 'sr_picker_names'; // ชื่อผู้แพ็คของที่เคยใช้ในเครื่องนี้
-
-function readPickers(): string[] {
-  try {
-    const list = JSON.parse(localStorage.getItem(PICKER_KEY) ?? '[]');
-    return Array.isArray(list) ? list.filter((name) => typeof name === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-
-function savePicker(name: string) {
-  try {
-    localStorage.setItem(PICKER_KEY, JSON.stringify([name, ...readPickers().filter((item) => item !== name)].slice(0, 8)));
-  } catch {
-    // ไม่กระทบการเช็คของ
-  }
-}
-
 // หน้าแพ็คของ (มือถือ): ถือโทรศัพท์ไปแพ็คของในคลัง แตะการ์ดเพื่อติ๊กว่าแพ็คแล้ว — บันทึกในระบบ หลายคนช่วยกันได้
 export default function PickingChecklistPage() {
   const { billId } = useParams<{ billId: string }>();
@@ -46,26 +28,13 @@ export default function PickingChecklistPage() {
   const [notice, setNotice] = useState<string | null>(null);
   // ลงชื่อผู้เช็คของ — ต้องมีก่อนติ๊ก/ปฏิเสธ/ทดแทน
   const [picker, setPicker] = useState('');
-  const [pickers, setPickers] = useState<string[]>([]);
   const [pickerMissing, setPickerMissing] = useState(false);
   const pickerRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      const list = readPickers();
-      setPickers(list);
-      setPicker(list[0] ?? '');
-    }, 0);
-    return () => clearTimeout(timer);
-  }, []);
 
   /** ยังไม่ลงชื่อ → เลื่อนไปที่ช่องชื่อ + กรอบแดง และไม่ทำต่อ */
   const requirePicker = () => {
     const name = picker.trim();
-    if (name) {
-      savePicker(name);
-      return name;
-    }
+    if (name) return name;
     setPickerMissing(true);
     pickerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     pickerRef.current?.focus({ preventScroll: true });
@@ -129,7 +98,7 @@ export default function PickingChecklistPage() {
   if (error && !bill) return <ErrorState message={error} onRetry={load} />;
   if (!bill) return <LoadingState label="กำลังโหลดรายการ..." />;
 
-  const items = bill.items.filter((item) => !item.is_removed);
+  const items = sortBillItems(bill.items.filter((item) => !item.is_removed)); // เรียงตามหมวดหมู่
   const pickedCount = items.filter((item) => item.picked_at).length;
   const allPicked = items.length > 0 && pickedCount === items.length;
   const shown = hidePicked ? items.filter((item) => !item.picked_at) : items;
@@ -180,26 +149,6 @@ export default function PickingChecklistPage() {
               />
             </label>
             {pickerMissing && <p className="mt-1 text-xs font-bold text-rose-600">⚠️ ลงชื่อผู้แพ็คของก่อน แล้วค่อยติ๊กรายการ</p>}
-            {pickers.length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {pickers.map((name) => {
-                  const active = name === picker.trim();
-                  return (
-                    <button
-                      key={name}
-                      type="button"
-                      onClick={() => {
-                        setPicker(name);
-                        setPickerMissing(false);
-                      }}
-                      className={`rounded-full px-3 py-1 text-xs font-bold ring-1 transition ${active ? 'bg-pink-500 text-white ring-pink-500' : 'bg-pink-50 text-pink-700 ring-pink-100'}`}
-                    >
-                      {active ? '✓' : '👤'} {name}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
           </div>
         )}
         <label className="mt-3 flex items-center gap-2 text-xs font-bold text-slate-500">
@@ -375,7 +324,7 @@ export default function PickingChecklistPage() {
       />
 
       {pickable && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-pink-100 bg-white/95 p-3 backdrop-blur">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-pink-100 bg-white/95 p-3 backdrop-blur md:left-60">
           <div className="mx-auto max-w-2xl">
             {/* ติ๊กครบ = แพ็คของเสร็จ (ติ๊กถูกในไทม์ไลน์) · จากนั้นกด "จัดส่ง" แยกอีกขั้น (ใส่ชื่อผู้ส่ง) */}
             {allPicked ? (

@@ -94,6 +94,51 @@ export default function HqDashboardPage() {
         </button>
       </div>
 
+      {/* วันนี้ต้องทำ: งานค้างทั้งหมดในที่เดียว พร้อมปุ่มขั้นถัดไป */}
+      <section className="space-y-2">
+        <h2 className="text-base font-black text-slate-800">✅ วันนี้ต้องทำ</h2>
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {data.pendingWithItems.slice(0, 4).map((bill) => (
+            <li key={bill.id}>
+              <Link href={`/admin/stock-request/bills/${bill.id}/review`} className="flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-white p-4 shadow-sm hover:shadow-md">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-black text-amber-700">1 · ตรวจก่อนตัดบิล</p>
+                  <p className="truncate text-sm font-black text-slate-800">{bill.branch_name}</p>
+                  <p className="font-mono text-[11px] text-slate-400">{bill.bill_no} · {bill.item_count} รายการ</p>
+                </div>
+                <span className="shrink-0 rounded-xl bg-linear-to-r from-pink-500 to-rose-500 px-4 py-2 text-xs font-black text-white">ตรวจ →</span>
+              </Link>
+            </li>
+          ))}
+          {data.stock.toPack > 0 && (
+            <li>
+              <Link href="/admin/stock-request/pick" className="flex items-center justify-between gap-3 rounded-2xl border border-sky-200 bg-white p-4 shadow-sm hover:shadow-md">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-black text-sky-700">2 · แพ็คของ</p>
+                  <p className="text-sm font-black text-slate-800">{formatNumber(data.stock.toPack)} รายการรอแพ็ค</p>
+                  <p className="text-[11px] text-slate-400">{data.stock.toPackBills} บิล</p>
+                </div>
+                <span className="shrink-0 rounded-xl bg-sky-600 px-4 py-2 text-xs font-black text-white">แพ็ค →</span>
+              </Link>
+            </li>
+          )}
+          {data.openIssues > 0 && (
+            <li>
+              <Link href="/admin/stock-request/branches" className="flex items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 shadow-sm hover:shadow-md">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-black text-rose-700">⚠️ ปัญหา</p>
+                  <p className="text-sm font-black text-slate-800">{formatNumber(data.openIssues)} บิลที่สาขาแจ้งของไม่ครบ</p>
+                </div>
+                <span className="shrink-0 rounded-xl bg-rose-600 px-4 py-2 text-xs font-black text-white">ดู →</span>
+              </Link>
+            </li>
+          )}
+          {data.pendingWithItems.length === 0 && data.stock.toPack === 0 && data.openIssues === 0 && (
+            <li className="rounded-2xl border border-emerald-100 bg-emerald-50 p-4 text-sm font-black text-emerald-700 sm:col-span-2">ไม่มีงานค้าง ✅</li>
+          )}
+        </ul>
+      </section>
+
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
           <p className="text-xs font-black text-slate-500">สาขาทั้งหมด</p>

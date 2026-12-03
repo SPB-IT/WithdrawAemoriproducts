@@ -161,10 +161,10 @@ export function ConfirmDialog({
   );
 }
 
-export function PhotoThumb({ url, alt, className = 'h-20 w-20' }: { url: string | null; alt: string; className?: string }) {
+export function PhotoThumb({ url, alt, className = 'h-20 w-20', placeholder = '📷' }: { url: string | null; alt: string; className?: string; placeholder?: string }) {
   const [open, setOpen] = useState(false);
   if (!url) {
-    return <div className={`flex shrink-0 items-center justify-center rounded-xl bg-slate-100 text-2xl text-slate-300 ${className}`}>📷</div>;
+    return <div className={`flex shrink-0 items-center justify-center rounded-xl bg-slate-100 text-2xl text-slate-300 ${className}`}>{placeholder}</div>;
   }
   return (
     <>

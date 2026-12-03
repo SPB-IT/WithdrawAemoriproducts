@@ -32,7 +32,6 @@ interface PickData {
 type Choice = { state: PickState | null; note: string; qty: string; subName: string; subCode: string; photo: Blob | null };
 const EMPTY_CHOICE: Choice = { state: null, note: '', qty: '', subName: '', subCode: '', photo: null };
 
-const NAME_KEY = 'sr_picker_names'; // ชื่อเดียวกับหน้าแพ็คของของแอดมิน
 const MISSING_REASONS = ['ของหมด', 'หาไม่เจอ', 'ของเสีย/ชำรุด'];
 const SUBSTITUTE_REASONS = ['ของหมด ใช้รุ่นใกล้เคียง', 'ใช้สีหรือลายอื่น', 'ใช้ขนาดอื่น'];
 const PARTIAL_REASONS = ['ของในคลังไม่พอ', 'ของเสียบางส่วน', 'รอของเข้าเพิ่ม'];
@@ -44,7 +43,6 @@ export default function PickLinkPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [choices, setChoices] = useState<Record<string, Choice>>({});
   const [name, setName] = useState('');
-  const [recentNames, setRecentNames] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
@@ -63,14 +61,6 @@ export default function PickLinkPage() {
   useEffect(() => {
     const timer = setTimeout(() => {
       void load();
-      try {
-        const list = JSON.parse(localStorage.getItem(NAME_KEY) ?? '[]');
-        const names = Array.isArray(list) ? list.filter((item): item is string => typeof item === 'string') : [];
-        setRecentNames(names);
-        setName(names[0] ?? '');
-      } catch {
-        // ไม่มี localStorage ก็พิมพ์ชื่อเองได้
-      }
     }, 0);
     return () => clearTimeout(timer);
   }, [load]);
@@ -135,11 +125,6 @@ export default function PickLinkPage() {
     setSaving(true);
     setError(null);
     try {
-      try {
-        localStorage.setItem(NAME_KEY, JSON.stringify([picker, ...recentNames.filter((item) => item !== picker)].slice(0, 8)));
-      } catch {
-        // บันทึกชื่อในเครื่องไม่ได้ก็ไม่เป็นไร
-      }
       // อัปโหลดรูปสินค้าทดแทน (ถ้ามี) ก่อนบันทึก
       const items = [];
       for (const item of changes) {
@@ -189,20 +174,6 @@ export default function PickLinkPage() {
           placeholder="พิมพ์ชื่อของคุณ"
           className="mt-1 w-full rounded-xl border border-pink-100 bg-pink-50/40 px-3 py-2.5 text-base outline-none focus:border-pink-300 focus:bg-white"
         />
-        {recentNames.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {recentNames.map((item) => (
-              <button
-                key={item}
-                type="button"
-                onClick={() => setName(item)}
-                className={`rounded-full px-3 py-1 text-xs font-bold ring-1 ${item === name.trim() ? 'bg-pink-600 text-white ring-pink-600' : 'bg-pink-50 text-pink-700 ring-pink-100'}`}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-        )}
         <div className="mt-3 grid grid-cols-4 gap-1.5 text-center">
           <div className="rounded-xl bg-emerald-50 py-2">
             <p className="text-lg font-black text-emerald-700">{counts.picked}</p>

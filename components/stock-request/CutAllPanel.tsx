@@ -16,14 +16,12 @@ interface CutResult {
   failed: { bill_no: string; branch_name: string; error: string }[];
 }
 
-const RESPONSIBLE_KEY = 'sr_responsible_names'; // ชื่อเดียวกับหน้าตรวจและตัดบิล
-
 // ปุ่มใหญ่ "ตัดบิลทุกสาขา" — การตัดบิลต้องทำพร้อมกันทุกสาขา จึงตัดได้ในครั้งเดียว
+// ชื่อผู้รับผิดชอบกรอกทุกครั้ง ระบบไม่จำชื่อไว้
 export default function CutAllPanel({ onDone }: { onDone: () => void }) {
   const [candidates, setCandidates] = useState<Candidate[] | null>(null);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
-  const [recent, setRecent] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CutResult | null>(null);
@@ -43,14 +41,7 @@ export default function CutAllPanel({ onDone }: { onDone: () => void }) {
 
   const openDialog = () => {
     setError(null);
-    try {
-      const list = JSON.parse(localStorage.getItem(RESPONSIBLE_KEY) ?? '[]');
-      const names = Array.isArray(list) ? list.filter((item): item is string => typeof item === 'string') : [];
-      setRecent(names);
-      setName(names[0] ?? '');
-    } catch {
-      setRecent([]);
-    }
+    setName('');
     setOpen(true);
   };
 
@@ -60,11 +51,6 @@ export default function CutAllPanel({ onDone }: { onDone: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      try {
-        localStorage.setItem(RESPONSIBLE_KEY, JSON.stringify([responsible, ...recent.filter((item) => item !== responsible)].slice(0, 8)));
-      } catch {
-        // ไม่มี localStorage ก็ตัดบิลต่อได้
-      }
       setResult(await apiFetch<CutResult>('/admin/stock-request/api/bills/cut-all', { method: 'POST', json: { responsibleName: responsible } }));
       setOpen(false);
       await load();
@@ -137,20 +123,6 @@ export default function CutAllPanel({ onDone }: { onDone: () => void }) {
               </li>
             ))}
           </ul>
-          {recent.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {recent.map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  onClick={() => setName(item)}
-                  className={`rounded-full px-3 py-1 text-xs font-bold ring-1 ${item === name.trim() ? 'bg-pink-600 text-white ring-pink-600' : 'bg-pink-50 text-pink-700 ring-pink-100'}`}
-                >
-                  {item}
-                </button>
-              ))}
-            </div>
-          )}
           <input value={name} onChange={(event) => setName(event.target.value)} className={inputClass} maxLength={100} placeholder="ชื่อผู้รับผิดชอบบิล (บังคับ)" />
           <InlineError message={error} />
         </div>

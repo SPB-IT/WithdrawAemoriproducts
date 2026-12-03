@@ -5,7 +5,6 @@ export const SR_MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 export const SR_HISTORY_LIMIT = 3;
 
 export const SR_BRANCH_COOKIE = 'sr_branch';
-export const SR_RECENT_STAFF_KEY = 'sr_recent_staff';
 
 export const SR_HQ_HOME = '/admin/stock-request';
 export const SR_HQ_API = '/admin/stock-request/api';

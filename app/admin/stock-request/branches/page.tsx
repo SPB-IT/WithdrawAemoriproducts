@@ -51,6 +51,19 @@ export default function BranchesOverviewPage() {
     return () => clearTimeout(timer);
   }, [load]);
 
+  // โหลดใหม่เมื่อกลับมาที่หน้า/แท็บ เพื่อให้สถานะล่าสุด (เช่น จัดส่งแล้ว) ตรงกับฐานข้อมูล
+  useEffect(() => {
+    const refreshIfVisible = () => {
+      if (document.visibilityState === 'visible') void load();
+    };
+    window.addEventListener('focus', refreshIfVisible);
+    document.addEventListener('visibilitychange', refreshIfVisible);
+    return () => {
+      window.removeEventListener('focus', refreshIfVisible);
+      document.removeEventListener('visibilitychange', refreshIfVisible);
+    };
+  }, [load]);
+
   const branchList = useMemo(() => {
     const q = query.trim().toLowerCase();
     return (groups ?? []).filter((group) => !q || group.branch_name.toLowerCase().includes(q) || group.bills.some((bill) => bill.bill_no.toLowerCase().includes(q)));
@@ -64,8 +77,15 @@ export default function BranchesOverviewPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-black">🗂️ ประวัติบิล</h1>
-        <p className="text-sm text-slate-500">บิลที่มีปัญหาค้าง และบิลที่จบแล้ว (ได้รับสินค้าครบ/แก้ไขปัญหาแล้ว) สาขาละไม่เกิน 3 บิลล่าสุด</p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-black">🗂️ ประวัติบิล</h1>
+            <p className="text-sm text-slate-500">บิลที่มีปัญหาค้าง และบิลที่ตัดแล้วทุกสาขา (รอแพ็ค / จัดส่งแล้ว / ได้รับแล้ว) เรียงจากล่าสุด</p>
+          </div>
+          <button type="button" onClick={() => void load()} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-600 shadow-sm hover:bg-slate-50">
+            ↻ รีเฟรช
+          </button>
+        </div>
       </div>
 
       {issues.length > 0 && (
@@ -225,12 +245,19 @@ function HistoryRow({ bill, order }: { bill: BillDetail; order: number }) {
         {names.length}
       </td>
       <td className="px-4 py-3">
-        <span
-          title={hadIssue ? bill.issue_resolved_note ?? undefined : undefined}
-          className={`rounded-full px-2.5 py-1 text-[11px] font-black ring-1 ${hadIssue ? 'bg-amber-50 text-amber-700 ring-amber-200' : 'bg-emerald-50 text-emerald-700 ring-emerald-200'}`}
-        >
-          {hadIssue ? '🛠️ แก้ไขปัญหาแล้ว' : '✅ ได้รับครบ'}
-        </span>
+        {/* สถานะตามจริงของบิล (ไม่ใช่ "ได้รับครบ" เสมอ) */}
+        {bill.status === 'received' ? (
+          <span
+            title={hadIssue ? bill.issue_resolved_note ?? undefined : undefined}
+            className={`rounded-full px-2.5 py-1 text-[11px] font-black ring-1 ${hadIssue ? 'bg-amber-50 text-amber-700 ring-amber-200' : 'bg-emerald-50 text-emerald-700 ring-emerald-200'}`}
+          >
+            {hadIssue ? '🛠️ แก้ไขปัญหาแล้ว' : '✅ ได้รับครบ'}
+          </span>
+        ) : (
+          <span className="rounded-full bg-sky-50 px-2.5 py-1 text-[11px] font-black text-sky-700 ring-1 ring-sky-200">
+            {bill.status === 'shipped' ? '🚚 จัดส่งแล้ว รอสาขารับ' : bill.status === 'billed' ? '📦 ตัดแล้ว รอแพ็ค/จัดส่ง' : 'ตัดแล้ว'}
+          </span>
+        )}
       </td>
       <td className="px-4 py-3 text-right">
         <Link href={`/admin/stock-request/bills/${bill.id}`} className="rounded-lg bg-pink-50 px-3 py-1.5 text-xs font-bold text-pink-700 hover:bg-pink-100">

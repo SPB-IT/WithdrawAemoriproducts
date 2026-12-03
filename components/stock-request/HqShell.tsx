@@ -8,7 +8,6 @@ import { SR_HQ_API, SR_HQ_HOME } from '@/lib/stock-request/constants';
 import { ClientApiError, apiFetch, errorMessage } from '@/lib/stock-request/client';
 import type { AdminProfile } from '@/lib/stock-request/types';
 import NotificationBell from './NotificationBell';
-import SystemSwitcher from '@/components/SystemSwitcher';
 import { ErrorState, LoadingState } from './ui';
 
 const AdminCtx = createContext<AdminProfile | null>(null);
@@ -19,18 +18,35 @@ export function useAdmin() {
   return admin;
 }
 
-const links = [
-  { href: SR_HQ_HOME, label: 'แดชบอร์ด', icon: '📊' },
-  { href: `${SR_HQ_HOME}/bills`, label: 'บิลทุกสาขา', icon: '🧾' },
-  { href: `${SR_HQ_HOME}/pick`, label: 'แพ็คของ', icon: '📦' },
-  { href: `${SR_HQ_HOME}/branches`, label: 'ประวัติบิล', icon: '🗂️' },
-  { href: `${SR_HQ_HOME}/audit`, label: 'ประวัติการแก้ไข', icon: '🕘' },
+// เมนูหลังบ้าน แบ่งเป็นกลุ่มตามงาน: วันนี้ / บิล / คลัง / ตรวจสอบ
+const groups = [
+  { title: 'งานวันนี้', links: [{ href: SR_HQ_HOME, label: 'ภาพรวม', icon: '📊' }] },
+  {
+    title: 'บิล',
+    links: [
+      { href: `${SR_HQ_HOME}/bills`, label: 'บิลทุกสาขา', icon: '🧾' },
+      { href: `${SR_HQ_HOME}/pick`, label: 'แพ็คของ', icon: '📦' },
+    ],
+  },
+  {
+    title: 'คลัง',
+    links: [{ href: `${SR_HQ_HOME}/products`, label: 'สินค้า', icon: '🛍️' }],
+  },
+  {
+    title: 'ตรวจสอบ',
+    links: [
+      { href: `${SR_HQ_HOME}/branches`, label: 'ประวัติบิล', icon: '🗂️' },
+      { href: `${SR_HQ_HOME}/audit`, label: 'ประวัติการแก้ไข', icon: '🕘' },
+    ],
+  },
 ];
+
+const allLinks = groups.flatMap((group) => group.links);
 
 type State = { kind: 'loading' } | { kind: 'ready'; admin: AdminProfile } | { kind: 'error'; message: string };
 
 /**
- * โครงหน้าฝั่งสำนักงานใหญ่ของระบบแจ้งสินค้าใกล้หมด
+ * โครงหน้าฝั่งสำนักงานใหญ่ของระบบแจ้งสินค้าใกล้หมด (เมนูซ้ายบนคอม · แถบไอคอนบนมือถือ)
  * สิทธิ์เข้าใช้ = โหมดผู้ดูแลเดิม (/admin/access) เหมือนระบบเบิกสินค้าเดิม ไม่ต้องเลือกชื่อ
  */
 export default function HqShell({ children }: { children: ReactNode }) {
@@ -57,6 +73,7 @@ export default function HqShell({ children }: { children: ReactNode }) {
   }, [load]);
 
   const admin = state.kind === 'ready' ? state.admin : null;
+  const isActive = (href: string) => (href === SR_HQ_HOME ? pathname === href : pathname.startsWith(href));
   const body =
     state.kind === 'ready' ? (
       <AdminCtx.Provider value={state.admin}>{children}</AdminCtx.Provider>
@@ -66,54 +83,91 @@ export default function HqShell({ children }: { children: ReactNode }) {
       <LoadingState label="กำลังตรวจสอบสิทธิ์..." />
     );
 
-  // หน้าตาเดียวกับหลังบ้านระบบเบิกสินค้า (AdminNav)
   return (
-    <div className="min-h-screen bg-linear-to-br from-pink-50 via-white to-rose-50/30 px-3 py-6 text-slate-800 sm:px-6 sm:py-8 lg:px-8">
-      <div className="mx-auto max-w-7xl space-y-5">
-        <nav className="rounded-2xl border border-pink-100 bg-white p-4 shadow-sm shadow-pink-100/50 sm:p-5">
-          <div className="flex items-center justify-between gap-4">
-            <Link href={SR_HQ_HOME} className="flex min-w-0 items-center gap-3.5">
-              <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-pink-200 bg-pink-100 shadow-md shadow-pink-500/10">
-                <Image src="/logo.png" alt="Aemori" fill sizes="48px" className="object-cover" priority />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-xl font-black leading-tight tracking-tight text-slate-800">Aemori</span>
-                <span className="mt-0.5 block truncate text-xs font-bold uppercase tracking-widest text-pink-500">ระบบแจ้งสินค้าใกล้หมด</span>
-              </span>
-            </Link>
-            <div className="flex items-center gap-3">
-              <div className="hidden items-center gap-1 rounded-xl border border-pink-100/80 bg-pink-50 p-1 text-xs font-bold md:flex">
-                {links.map((link) => {
-                  const active = link.href === SR_HQ_HOME ? pathname === link.href : pathname.startsWith(link.href);
+    <div className="min-h-screen bg-[#fdf4f7] text-slate-800 md:flex">
+      {/* ── เมนูซ้าย (คอม) ── */}
+      <aside className="hidden w-60 shrink-0 flex-col bg-[#2b1b24] text-pink-50 md:sticky md:top-0 md:flex md:h-screen">
+        <Link href={SR_HQ_HOME} className="flex items-center gap-3 px-5 pb-4 pt-6">
+          <span className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-pink-100 ring-2 ring-pink-300/30">
+            <Image src="/logo.png" alt="Aemori" fill sizes="40px" className="object-cover" priority />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-lg font-black leading-tight">Aemori</span>
+            <span className="block truncate text-[11px] font-bold uppercase tracking-widest text-pink-300">แจ้งสินค้าใกล้หมด</span>
+          </span>
+        </Link>
+
+        <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-2" aria-label="เมนูหลังบ้าน">
+          {groups.map((group) => (
+            <div key={group.title}>
+              <p className="px-3 pb-1.5 text-[10px] font-black uppercase tracking-widest text-pink-300/70">{group.title}</p>
+              <ul className="space-y-0.5">
+                {group.links.map((link) => {
+                  const active = isActive(link.href);
                   return (
-                    <Link key={link.href} href={link.href} aria-current={active ? 'page' : undefined} className={`rounded-lg px-4 py-2 transition-all ${active ? 'bg-white text-pink-600 shadow-sm shadow-pink-100' : 'text-slate-600 hover:bg-white/70 hover:text-pink-600'}`}>
-                      {link.icon} {link.label}
-                    </Link>
+                    <li key={link.href}>
+                      <Link
+                        href={link.href}
+                        aria-current={active ? 'page' : undefined}
+                        className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition ${active ? 'bg-pink-500 text-white shadow-md shadow-pink-900/30' : 'text-pink-100/80 hover:bg-white/10 hover:text-white'}`}
+                      >
+                        <span className="text-base">{link.icon}</span>
+                        {link.label}
+                      </Link>
+                    </li>
                   );
                 })}
-              </div>
-              {admin && <NotificationBell endpoint={`${SR_HQ_API}/notifications`} mode="list" onOpenBill={(billId) => router.push(`${SR_HQ_HOME}/bills/${billId}`)} />}
+              </ul>
             </div>
+          ))}
+        </nav>
+
+        <div className="space-y-2 border-t border-white/10 p-4">
+          {admin && (
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-pink-200">แจ้งเตือน</span>
+              <NotificationBell endpoint={`${SR_HQ_API}/notifications`} mode="list" placement="sidebar" onOpenBill={(billId) => router.push(`${SR_HQ_HOME}/bills/${billId}`)} />
+            </div>
+          )}
+          <form action="/api/admin/logout" method="post">
+            <button type="submit" className="w-full rounded-xl px-3 py-2 text-left text-xs font-bold text-pink-200/80 hover:bg-white/10 hover:text-white">
+              ออกจากโหมดผู้ดูแล
+            </button>
+          </form>
+        </div>
+      </aside>
+
+      <div className="min-w-0 flex-1">
+        {/* ── แถบบนมือถือ: โลโก้ + แจ้งเตือน + ไอคอนเมนู ── */}
+        <header className="sticky top-0 z-30 border-b border-pink-100 bg-white/95 px-3 py-2.5 backdrop-blur md:hidden">
+          <div className="flex items-center justify-between gap-3">
+            <Link href={SR_HQ_HOME} className="flex min-w-0 items-center gap-2">
+              <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded-lg bg-pink-50">
+                <Image src="/logo.png" alt="Aemori" fill sizes="32px" className="object-cover" />
+              </span>
+              <span className="truncate text-sm font-black text-slate-800">แจ้งสินค้าใกล้หมด</span>
+            </Link>
+            {admin && <NotificationBell endpoint={`${SR_HQ_API}/notifications`} mode="list" onOpenBill={(billId) => router.push(`${SR_HQ_HOME}/bills/${billId}`)} />}
           </div>
-          <div className="mt-4 grid grid-cols-5 gap-1 rounded-xl border border-pink-100 bg-pink-50 p-1 text-center text-[10px] font-bold md:hidden">
-            {links.map((link) => {
-              const active = link.href === SR_HQ_HOME ? pathname === link.href : pathname.startsWith(link.href);
+          <nav className="mt-2 grid grid-cols-6 gap-1 text-center text-[10px] font-bold" aria-label="เมนูหลังบ้าน">
+            {allLinks.map((link) => {
+              const active = isActive(link.href);
               return (
-                <Link key={link.href} href={link.href} aria-current={active ? 'page' : undefined} className={`rounded-lg px-1 py-2 ${active ? 'bg-white text-pink-600 shadow-sm' : 'text-slate-600'}`}>
+                <Link key={link.href} href={link.href} aria-current={active ? 'page' : undefined} className={`rounded-lg py-1.5 ${active ? 'bg-pink-500 text-white' : 'text-slate-500'}`}>
                   <span className="block text-base">{link.icon}</span>
                   {link.label}
                 </Link>
               );
             })}
-          </div>
-          <form action="/api/admin/logout" method="post" className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <SystemSwitcher current="stock-request" area="admin" />
-            <button type="submit" className="rounded-lg px-3 py-1.5 text-[11px] font-bold text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-600">
-              ออกจากโหมดผู้ดูแล
-            </button>
+          </nav>
+        </header>
+
+        <main className="w-full px-4 py-6 sm:px-6 lg:px-8 2xl:px-10">
+          {body}
+          <form action="/api/admin/logout" method="post" className="mt-8 md:hidden">
+            <button type="submit" className="text-xs font-bold text-slate-400 hover:text-rose-600">ออกจากโหมดผู้ดูแล</button>
           </form>
-        </nav>
-        <main>{body}</main>
+        </main>
       </div>
     </div>
   );
