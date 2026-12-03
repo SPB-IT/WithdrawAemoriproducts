@@ -136,15 +136,23 @@ export default function AdminReportsPage() {
       setRawRequisitions(reqs);
       setAllBranches(Array.from(new Set(reqs.map((r) => r.branch_name))).sort());
 
-      const reqIds = reqs.map((r) => r.id);
-      if (reqIds.length === 0) { setLoading(false); return; }
+      if (reqs.length === 0) { setLoading(false); return; }
 
-      const { data: details } = await supabase
-        .from('requisition_details')
-        .select('requisition_id, quantity, price_at_time, rejection_reason, items (name, unit)')
-        .in('requisition_id', reqIds);
-
-      if (details) setRawDetails(details);
+      // ดึงรายการทั้งหมดของใบเบิกที่อนุมัติ แบบแบ่งหน้า (ไม่ส่งรหัสใบเบิกหลายร้อยตัวใน URL และไม่โดนจำกัด 1,000 แถว)
+      const allDetails: any[] = [];
+      for (let from = 0; ; from += 1000) {
+        const { data: page, error: pageError } = await supabase
+          .from('requisition_details')
+          .select('id, requisition_id, quantity, price_at_time, rejection_reason, items (name, unit), requisitions!inner(status)')
+          .eq('requisitions.status', 'approved')
+          .order('id')
+          .range(from, from + 999);
+        if (pageError) { console.error('[reports] details', pageError); break; }
+        if (!page) break;
+        allDetails.push(...page);
+        if (page.length < 1000) break;
+      }
+      setRawDetails(allDetails);
       setLoading(false);
     }
     loadData();
