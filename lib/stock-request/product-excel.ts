@@ -1,7 +1,7 @@
 import * as XLSX from 'xlsx';
 
 // คอลัมน์ของฟอร์มนำเข้า/ส่งออกสินค้า (ชื่อหัวคอลัมน์ตรงกับฟอร์มที่ดาวน์โหลดได้)
-export const PRODUCT_HEADERS = ['รหัสสินค้า', 'ชื่อสินค้า', 'หมวดหมู่', 'จำนวน', 'ราคาขาย'] as const;
+export const PRODUCT_HEADERS = ['รหัสสินค้า', 'ชื่อสินค้า', 'หมวดหมู่', 'หน่วย', 'จำนวน', 'ราคาขาย'] as const;
 
 export interface ImportRow {
   rowNumber: number; // แถวในไฟล์ (เพื่อให้ผู้ใช้หาเจอ)
@@ -110,7 +110,7 @@ function sheetFile(rows: (string | number | null)[][], fileName: string, sheetNa
  */
 export function downloadTemplate() {
   const products = XLSX.utils.aoa_to_sheet([[...PRODUCT_HEADERS]]);
-  products['!cols'] = [{ wch: 16 }, { wch: 40 }, { wch: 20 }, { wch: 12 }, { wch: 12 }];
+  products['!cols'] = [{ wch: 16 }, { wch: 40 }, { wch: 20 }, { wch: 10 }, { wch: 12 }, { wch: 12 }];
   const guide = XLSX.utils.aoa_to_sheet([
     ['วิธีกรอกฟอร์มนำเข้าสินค้า'],
     [''],
@@ -118,6 +118,7 @@ export function downloadTemplate() {
     ['2. รหัสสินค้า: ต้องไม่ซ้ำกัน และใช้ตั้งชื่อไฟล์รูปได้ เช่น SP-0001.jpg'],
     ['3. ชื่อสินค้า: กรอกให้ครบ'],
     ['4. หมวดหมู่: ไม่บังคับ ถ้าเว้นว่างจะอยู่ในหมวด "ไม่ระบุหมวด"'],
+    ['   หน่วย: ไม่บังคับ เช่น ชิ้น กล่อง แพ็ค ถ้าเว้นว่างจะเป็น "ชิ้น"'],
     ['5. จำนวน: จำนวนคงเหลือ เป็นจำนวนเต็ม (ไม่ติดลบ)'],
     ['6. ราคาขาย: เป็นตัวเลข หน่วยเป็นบาท'],
     ['7. ถ้าต้องการทดลอง ให้วางข้อมูลตัวอย่างในชีต "สินค้า" แล้วลบออกก่อนนำเข้าจริง'],
@@ -137,7 +138,7 @@ export function downloadProductSheets(groups: { name: string; products: ExportPr
   groups.forEach((group, index) => {
     const rows: (string | number | null)[][] = [
       [...PRODUCT_HEADERS],
-      ...group.products.map((p) => [p.product_code, p.name, p.category ?? '', p.stock_quantity ?? '', p.price ?? '']),
+      ...group.products.map((p) => [p.product_code, p.name, p.category ?? '', p.unit || DEFAULT_UNIT, p.stock_quantity ?? '', p.price ?? '']),
     ];
     const sheet = XLSX.utils.aoa_to_sheet(rows);
     sheet['!cols'] = [{ wch: 16 }, { wch: 40 }, { wch: 20 }, { wch: 12 }, { wch: 12 }];
